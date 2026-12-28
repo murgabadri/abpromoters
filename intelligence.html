@@ -48,12 +48,13 @@ body{background:var(--paper);color:var(--ink)}.intel-wrap{max-width:1240px;margi
 </div>
 </main>
 <script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
-const db=supabase.createClient(window.SUPABASE_URL,window.SUPABASE_PUBLISHABLE_KEY);
-const $=s=>document.querySelector(s);const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+let db=null;
+try{if(!window.supabase?.createClient)throw new Error("The login service did not load. Please refresh the page or try another browser.");if(!window.SUPABASE_URL||!window.SUPABASE_PUBLISHABLE_KEY)throw new Error("Dashboard configuration is missing.");db=window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_PUBLISHABLE_KEY)}catch(e){$("#loginMsg").textContent=e.message;$("#loginBtn").disabled=true;}const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let staff=null,listings=[],buyers=[],sources=[],matches=[];
 function money(v){return v==null?"—":"₹"+Number(v).toLocaleString("en-IN")}
 function status(v){return '<span class="status '+esc(v)+'">'+esc(String(v||"").replaceAll("_"," "))+"</span>"}
-async function signIn(){const email=$("#email").value.trim(),password=$("#password").value;$("#loginMsg").textContent="Signing in…";const {error}=await db.auth.signInWithPassword({email,password});if(error){$("#loginMsg").textContent=error.message;return}await boot()}
+async function signIn(){if(!db){$("#loginMsg").textContent="Login service is unavailable. Refresh this page.";return}const email=$("#email").value.trim(),password=$("#password").value;$("#loginBtn").disabled=true;$("#loginMsg").textContent="Signing in…";try{const {error}=await db.auth.signInWithPassword({email,password});if(error){$("#loginMsg").textContent="Sign-in failed: "+error.message;return}$("#loginMsg").textContent="Login successful. Opening workspace…";await boot()}catch(e){$("#loginMsg").textContent="Dashboard error: "+(e.message||"Please refresh and try again.")}finally{$("#loginBtn").disabled=false}}
 $("#loginBtn").onclick=signIn;$("#password").addEventListener("keydown",e=>{if(e.key==="Enter")signIn()});
 $("#logoutBtn").onclick=async()=>{await db.auth.signOut();location.reload()};
 async function boot(){const {data:{session}}=await db.auth.getSession();if(!session){$("#loginBox").classList.remove("hide");$("#app").classList.add("hide");return}
